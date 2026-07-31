@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unfiltered CV: Resume Roaster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Kalam:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFE9DD;
+    --paper-dark:#E4DCC8;
+    --ink:#1F2421;
+    --ink-soft:#4a4842;
+    --red:#C41E3A;
+    --red-dark:#8f1527;
+    --blue:#2B4570;
+    --highlight:#F2C94C;
+    --line:#c9c0aa;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top left, #F4EFE3 0%, var(--paper) 45%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Source Serif 4', serif;
+    min-height:100vh;
+    padding:40px 20px 80px;
+  }
+
+  /* subtle paper grain */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    opacity:0.05;
+    background-image:
+      repeating-linear-gradient(0deg, #000 0px, transparent 1px, transparent 2px),
+      repeating-linear-gradient(90deg, #000 0px, transparent 1px, transparent 2px);
+    background-size:3px 3px;
+  }
+
+  .wrap{
+    max-width:760px;
+    margin:0 auto;
+    position:relative;
+  }
+
+  /* ---------- Header: intake form styling ---------- */
+  .letterhead{
+    text-align:center;
+    margin-bottom:36px;
+  }
+  .letterhead .tab{
+    display:inline-block;
+    font-family:'Special Elite', monospace;
+    font-size:12px;
+    letter-spacing:2px;
+    color:var(--paper);
+    background:var(--ink);
+    padding:4px 14px;
+    transform:rotate(-1deg);
+    margin-bottom:14px;
+  }
+  .letterhead h1{
+    font-family:'Special Elite', monospace;
+    font-size:clamp(28px, 5vw, 40px);
+    margin:0 0 6px;
+    letter-spacing:1px;
+  }
+  .letterhead p{
+    font-family:'Special Elite', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:0;
+    letter-spacing:0.5px;
+  }
+
+  /* ---------- Intake tray (dropzone) ---------- */
+  .tray{
+    background:var(--paper-dark);
+    border:2px dashed var(--line);
+    border-radius:2px;
+    padding:46px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .2s ease, background .2s ease;
+    position:relative;
+  }
+  .tray.dragover{
+    border-color:var(--red);
+    background:#e8ddc0;
+  }
+  .tray-icon{
+    font-family:'Special Elite', monospace;
+    font-size:34px;
+    margin-bottom:10px;
+    color:var(--ink-soft);
+  }
+  .tray h2{
+    font-family:'Special Elite', monospace;
+    font-size:16px;
+    font-weight:normal;
+    margin:0 0 6px;
+    letter-spacing:0.5px;
+  }
+  .tray p{
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0;
+  }
+  .tray input[type=file]{ display:none; }
+  .tray .filename{
+    margin-top:14px;
+    font-family:'Special Elite', monospace;
+    font-size:12px;
+    color:var(--blue);
+  }
+
+  .submit-row{
+    display:flex;
+    justify-content:center;
+    margin-top:22px;
+  }
+  .stamp-btn{
+    font-family:'Special Elite', monospace;
+    font-size:15px;
+    letter-spacing:1.5px;
+    background:var(--red);
+    color:var(--paper);
+    border:none;
+    padding:14px 30px;
+    border-radius:2px;
+    cursor:pointer;
+    transform:rotate(-0.6deg);
+    box-shadow:2px 3px 0 rgba(0,0,0,0.2);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .stamp-btn:hover:not(:disabled){
+    transform:rotate(0deg) translateY(-1px);
+    box-shadow:3px 4px 0 rgba(0,0,0,0.25);
+  }
+  .stamp-btn:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+  }
+
+  /* ---------- Loading state ---------- */
+  .typing{
+    text-align:center;
+    font-family:'Special Elite', monospace;
+    font-size:14px;
+    color:var(--ink-soft);
+    margin-top:24px;
+    min-height:20px;
+  }
+  .typing .cursor{
+    display:inline-block;
+    width:8px;
+    height:14px;
+    background:var(--ink-soft);
+    margin-left:2px;
+    animation:blink 1s step-end infinite;
+    vertical-align:middle;
+  }
+  @keyframes blink{ 50%{opacity:0;} }
+
+  .error-box{
+    margin-top:20px;
+    border:1px solid var(--red);
+    background:#fbe9ea;
+    color:var(--red-dark);
+    padding:14px 16px;
+    font-size:14px;
+    border-radius:2px;
+  }
+
+  /* ---------- Results: graded document ---------- */
+  #results{ display:none; margin-top:44px; }
+
+  .doc{
+    background:#faf7ef;
+    border:1px solid var(--line);
+    box-shadow:0 6px 18px rgba(0,0,0,0.08);
+    padding:40px 34px 34px;
+    position:relative;
+    overflow:visible;
+  }
+
+  .doc-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:8px;
+  }
+  .doc-header .fname{
+    font-family:'Special Elite', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    word-break:break-word;
+    max-width:60%;
+  }
+  .doc-header .brand{
+    font-family:'Special Elite', monospace;
+    font-size:13px;
+    letter-spacing:1px;
+    color:var(--ink-soft);
+    text-align:right;
+  }
+
+  .verdict-line{
+    font-family:'Kalam', cursive;
+    font-size:22px;
+    color:var(--red);
+    margin:18px 0 30px;
+    transform:rotate(-0.4deg);
+    line-height:1.4;
+  }
+  .verdict-line span.underline{
+    text-decoration:underline;
+    text-decoration-color:var(--red);
+    text-decoration-thickness:2px;
+  }
+
+  /* the rubber stamp */
+  .stamp{
+    position:absolute;
+    top:26px;
+    right:-18px;
+    width:128px;
+    height:128px;
+    border:5px solid var(--red);
+    border-radius:50%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    transform:rotate(11deg);
+    color:var(--red);
+    font-family:'Special Elite', monospace;
+    text-align:center;
+    mix-blend-mode:multiply;
+    opacity:0.88;
+    filter:saturate(1.1);
+  }
+  .stamp.blue{ border-color:var(--blue); color:var(--blue); }
+  .stamp::before{
+    content:"";
+    position:absolute;
+    inset:-5px;
+    border:1px solid currentColor;
+    border-radius:50%;
+    opacity:0.5;
+  }
+  .stamp .score{
+    font-size:34px;
+    font-weight:bold;
+    line-height:1;
+  }
+  .stamp .label{
+    font-size:9px;
+    letter-spacing:1.5px;
+    margin-top:4px;
+  }
+
+  /* margin roast notes */
+  .notes{
+    margin-top:10px;
+    display:flex;
+    flex-direction:column;
+    gap:26px;
+  }
+  .note{
+    position:relative;
+    padding-left:20px;
+    border-left:3px solid var(--line);
+  }
+  .note .tag{
+    display:inline-block;
+    font-family:'Special Elite', monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--paper);
+    background:var(--ink);
+    padding:3px 9px;
+    margin-bottom:8px;
+  }
+  .note .tag.sev-high{ background:var(--red); }
+  .note .tag.sev-med{ background:var(--blue); }
+  .note .quote{
+    font-size:15px;
+    font-style:italic;
+    color:var(--ink-soft);
+    border-bottom:2px solid var(--highlight);
+    display:inline;
+    padding-bottom:1px;
+  }
+  .note .comment{
+    font-family:'Kalam', cursive;
+    font-size:19px;
+    color:var(--red);
+    margin-top:8px;
+    line-height:1.45;
+    transform:rotate(-0.3deg);
+  }
+
+  .doc-footer{
+    margin-top:34px;
+    padding-top:14px;
+    border-top:1px dashed var(--line);
+    text-align:center;
+    font-family:'Special Elite', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:0.5px;
+  }
+
+  .again-row{
+    display:flex;
+    justify-content:center;
+    margin-top:24px;
+  }
+  .again-btn{
+    font-family:'Special Elite', monospace;
+    font-size:12px;
+    letter-spacing:1px;
+    background:none;
+    border:1px solid var(--ink-soft);
+    color:var(--ink-soft);
+    padding:9px 18px;
+    border-radius:2px;
+    cursor:pointer;
+  }
+  .again-btn:hover{ background:var(--ink); color:var(--paper); }
+
+  @media (max-width: 560px){
+    .stamp{ width:96px; height:96px; top:auto; right:8px; position:relative; margin:0 auto 16px; transform:rotate(6deg); }
+    .doc-header{ flex-direction:column; gap:8px; }
+    .doc-header .brand{ text-align:left; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .typing .cursor{ animation:none; }
+  }
+
+  :focus-visible{
+    outline:2px solid var(--blue);
+    outline-offset:2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="letterhead">
+    <div class="tab">FORM 44-R // INTAKE</div>
+    <h1>Unfiltered CV</h1>
+    <p>your resume, reviewed by someone who won't be polite about it</p>
+  </div>
+
+  <div id="intake">
+    <label class="tray" id="tray" for="fileInput">
+      <div class="tray-icon">&#128194;</div>
+      <h2>DROP RESUME HERE (PDF)</h2>
+      <p>or click to browse, one file, we'll do the rest</p>
+      <div class="filename" id="filename"></div>
+      <input type="file" id="fileInput" accept="application/pdf">
+    </label>
+
+    <div class="submit-row">
+      <button class="stamp-btn" id="submitBtn" disabled>SUBMIT FOR REVIEW</button>
+    </div>
+
+    <div class="typing" id="typing" style="display:none;"></div>
+    <div class="error-box" id="errorBox" style="display:none;"></div>
+  </div>
+
+  <div id="results"></div>
+
+</div>
+
+<script>
+  const API_URL = "/roast";
+
+  const tray = document.getElementById('tray');
+  const fileInput = document.getElementById('fileInput');
+  const filenameEl = document.getElementById('filename');
+  const submitBtn = document.getElementById('submitBtn');
+  const typingEl = document.getElementById('typing');
+  const errorBox = document.getElementById('errorBox');
+  const intake = document.getElementById('intake');
+  const results = document.getElementById('results');
+
+  let selectedFile = null;
+
+  ['dragover','dragenter'].forEach(evt=>{
+    tray.addEventListener(evt, e=>{
+      e.preventDefault();
+      tray.classList.add('dragover');
+    });
+  });
+  ['dragleave','dragend','drop'].forEach(evt=>{
+    tray.addEventListener(evt, e=>{
+      tray.classList.remove('dragover');
+    });
+  });
+  tray.addEventListener('drop', e=>{
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if(file) handleFile(file);
+  });
+  fileInput.addEventListener('change', e=>{
+    const file = e.target.files[0];
+    if(file) handleFile(file);
+  });
+
+  function handleFile(file){
+    if(file.type !== 'application/pdf'){
+      showError("That's not a PDF. We only grade PDFs, try again.");
+      return;
+    }
+    selectedFile = file;
+    filenameEl.textContent = "LOADED: " + file.name;
+    submitBtn.disabled = false;
+    errorBox.style.display = 'none';
+  }
+
+  function showError(msg){
+    errorBox.textContent = msg;
+    errorBox.style.display = 'block';
+  }
+
+  const typingMessages = [
+    "reading your resume...",
+    "checking for red flags...",
+    "sharpening the red pen...",
+    "cross-referencing against every hiring manager's pet peeve...",
+    "almost done being honest..."
+  ];
+
+  let typingInterval = null;
+  function startTyping(){
+    typingEl.style.display = 'block';
+    let i = 0;
+    typingEl.innerHTML = typingMessages[0] + '<span class="cursor"></span>';
+    typingInterval = setInterval(()=>{
+      i = (i + 1) % typingMessages.length;
+      typingEl.innerHTML = typingMessages[i] + '<span class="cursor"></span>';
+    }, 1800);
+  }
+  function stopTyping(){
+    clearInterval(typingInterval);
+    typingEl.style.display = 'none';
+  }
+
+  submitBtn.addEventListener('click', async ()=>{
+    if(!selectedFile) return;
+    errorBox.style.display = 'none';
+    submitBtn.disabled = true;
+    startTyping();
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+
+    try{
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: formData
+      });
+
+      if(!res.ok){
+        let detail = '';
+        try{
+          const errJson = await res.json();
+          detail = errJson.detail ? (': ' + JSON.stringify(errJson.detail)) : '';
+        }catch(_){}
+        throw new Error(`Server returned ${res.status}${detail}`);
+      }
+
+      const data = await res.json();
+      stopTyping();
+      renderResults(data);
+    }catch(err){
+      stopTyping();
+      submitBtn.disabled = false;
+      showError("Couldn't get a roast back: " + err.message + ". Is the server running at " + API_URL + "?");
+    }
+  });
+
+  function scoreClass(score){
+    if(score >= 70) return '';
+    return 'blue';
+  }
+
+  function severityClass(item, idx, total){
+    if(item.severity){
+      const s = String(item.severity).toLowerCase();
+      if(s.includes('high') || s.includes('sever')) return 'sev-high';
+      if(s.includes('med')) return 'sev-med';
+      return '';
+    }
+    // fallback: first third of items read as higher severity
+    return idx < Math.ceil(total/3) ? 'sev-high' : 'sev-med';
+  }
+
+  function renderResults(data){
+    intake.style.display = 'none';
+
+    const roast = data.roast || {};
+    const score = roast.overall_score ?? 'N/A';
+    const verdict = roast.verdict || '';
+    const items = roast.roasts || [];
+    const brand = data.brand || 'Unfiltered CV';
+    const filename = data.filename || 'your resume';
+
+    let notesHtml = '';
+    items.forEach((item, idx)=>{
+      const sevClass = severityClass(item, idx, items.length);
+      const quote = item.quoted_text
+        ? `<div class="quote">&ldquo;${escapeHtml(item.quoted_text)}&rdquo;</div>`
+        : '';
+      notesHtml += `
+        <div class="note">
+          <span class="tag ${sevClass}">${escapeHtml(item.category || 'Note')}</span>
+          ${quote}
+          <div class="comment">${escapeHtml(item.roast || '')}</div>
+        </div>
+      `;
+    });
+
+    results.innerHTML = `
+      <div class="doc">
+        <div class="stamp ${scoreClass(score)}">
+          <div class="score">${score}</div>
+          <div class="label">OUT OF 100</div>
+        </div>
+        <div class="doc-header">
+          <div class="fname">FILE: ${escapeHtml(filename)}</div>
+          <div class="brand">${escapeHtml(brand)}</div>
+        </div>
+        <div class="verdict-line">"<span class="underline">${escapeHtml(verdict)}</span>"</div>
+        <div class="notes">
+          ${notesHtml || '<p style="color:var(--ink-soft)">No notes came back. That either means it\'s perfect, or something\'s off.</p>'}
+        </div>
+        <div class="doc-footer">REVIEWED. NOT LEGALLY BINDING. TAKE THE FEEDBACK ANYWAY</div>
+      </div>
+      <div class="again-row">
+        <button class="again-btn" id="againBtn">ROAST ANOTHER ONE</button>
+      </div>
+    `;
+    results.style.display = 'block';
+    document.getElementById('againBtn').addEventListener('click', resetForm);
+  }
+
+  function resetForm(){
+    selectedFile = null;
+    fileInput.value = '';
+    filenameEl.textContent = '';
+    submitBtn.disabled = true;
+    results.style.display = 'none';
+    results.innerHTML = '';
+    intake.style.display = 'block';
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>
